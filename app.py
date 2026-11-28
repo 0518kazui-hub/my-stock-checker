@@ -1,3 +1,5 @@
+import streamlit as st
+import streamlit.components.v1 as components
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -385,38 +387,24 @@ def analyze_mtf_stock(item):
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.2rem !important; padding-bottom: 1rem !important; }
+    .block-container { padding-top: 2.2rem !important; padding-bottom: 1rem !important; }
     .app-title { font-size: 20px; font-weight: bold; margin-bottom: 2px; }
     .sec-title { font-size: 16px; font-weight: bold; margin-top: 10px; margin-bottom: 6px; border-left: 4px solid #ff4b4b; padding-left: 8px; }
-    .summary-box {
-        background-color: #eef6ff;
-        border: 1px solid #b6d4fe;
-        border-radius: 8px;
-        padding: 12px;
-        margin-bottom: 10px;
-    }
-    .stock-card {
-        background-color: #f8f9fa;
-        border: 1px solid #e0e0e0;
-        border-radius: 8px;
-        padding: 10px 12px;
-        margin-bottom: 4px;
-    }
-    .card-header { font-size: 15px; font-weight: bold; color: #111; }
-    .card-tag { font-size: 11px; color: #555; margin-bottom: 4px; }
-    .card-sig { font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #b02a37; }
-    .card-metrics { font-size: 12px; color: #222; line-height: 1.55; }
-    .sim-box {
-        background-color: #fff8e6;
-        border-left: 3px solid #ffc107;
-        padding: 6px 8px;
-        margin-top: 5px;
-        font-size: 11.5px;
-        color: #333;
-    }
     </style>
     """,
     unsafe_allow_html=True,
+)
+
+components.html(
+    """
+    <script>
+    const meta = window.parent.document.querySelector('meta[name="viewport"]');
+    if (meta) {
+        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
+    }
+    </script>
+    """,
+    height=0,
 )
 
 st.markdown(
