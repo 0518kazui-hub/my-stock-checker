@@ -385,6 +385,7 @@ def analyze_mtf_stock(item):
 st.markdown(
     """
     <style>
+    .block-container { padding-top: 1.2rem !important; padding-bottom: 1rem !important; }
     .app-title { font-size: 20px; font-weight: bold; margin-bottom: 2px; }
     .sec-title { font-size: 16px; font-weight: bold; margin-top: 10px; margin-bottom: 6px; border-left: 4px solid #ff4b4b; padding-left: 8px; }
     .summary-box {
@@ -560,12 +561,15 @@ if "df_res" in st.session_state:
     tot_div = float(held_df["年間予想配当(円)"].sum())
     tot_yoc = (tot_div / tot_cost) * 100.0 if tot_cost > 0 else 0.0
     pnl_sign = "+" if tot_pnl >= 0 else ""
-
-    st.info(
-        f"💼 **保有ポートフォリオ全体サマリー（{len(held_df)}銘柄）**\n\n"
-        f"評価額合計: **{tot_eval:,.0f}円**（元本 {tot_cost:,.0f}円）\n\n"
-        f"含み損益: **{pnl_sign}{tot_pnl:,.0f}円（{pnl_sign}{tot_pnl_pct:.1f}%）**\n\n"
-        f"年間予想配当: **約{tot_div:,.0f}円**（取得利回りYOC: **{tot_yoc:.2f}%**）"
+      
+    st.markdown(
+        f"<div style='background:#eef6ff; border:1px solid #b6d4fe; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:12.5px; line-height:1.4;'>"
+        f"💼 <b>保有ポートフォリオ全体サマリー（{len(held_df)}銘柄）</b><br>"
+        f"評価額: <b>{tot_eval:,.0f}円</b>（元本 {tot_cost:,.0f}円）<br>"
+        f"含み損益: <b style='color:{'#198754' if tot_pnl >= 0 else '#dc3545'};'>{pnl_sign}{tot_pnl:,.0f}円（{pnl_sign}{tot_pnl_pct:.1f}%）</b><br>"
+        f"年間配当: <b>約{tot_div:,.0f}円</b>（取得YOC: <b>{tot_yoc:.2f}%</b>）"
+        f"</div>",
+        unsafe_allow_html=True,
     )
 
     with st.expander("📊 セクター（業種）偏りチェックを見る"):
