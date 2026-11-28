@@ -694,17 +694,19 @@ if "df_res" in st.session_state:
       st.rerun()
   else:
     st.markdown(
-        f'<div class="sec-title">📊 売買タイミング一覧（{len(df_show)}銘柄）</div>',
+        f'<div class="sec-title">📊 ポートフォリオ＆監視一覧（全{len(df_show)}銘柄）</div>',
         unsafe_allow_html=True,
     )
 
-    tab1, tab2 = st.tabs(["📱 スマホカード表示", "📋 詳細テーブル（全項目）"])
-
-    with tab1:
-      for idx, row in df_show.iterrows():
+    # カード描画用の共通関数（順位表示なし・スッキリデザイン）
+    def render_stock_cards(target_df, tab_prefix):
+      if target_df.empty:
+        st.info("該当する銘柄はありません。")
+        return
+      for idx, row in target_df.iterrows():
         with st.container(border=True):
           st.markdown(
-              f"**{idx + 1}位. [{row['コード']}] {row['銘柄名']}**\n\n"
+              f"**[{row['コード']}] {row['銘柄名']}**\n\n"
               f"_{row['区分']} ｜ {row['権利落ち予定']}_\n\n"
               f"**{row['総合アクション']}**\n\n"
               f"買い場: **{row['買い場スコア']}点** ／ 売り場: **{row['売り場スコア']}点**\n\n"
@@ -729,13 +731,40 @@ if "df_res" in st.session_state:
 
           if st.button(
               f"📉 {row['銘柄名']} の6期間チャートを見る",
-              key=f"btn_chart_{row['コード']}",
+              key=f"btn_{tab_prefix}_{row['コード']}_{idx}",
               use_container_width=True,
           ):
             st.session_state.selected_chart_code = row["コード"]
             st.rerun()
 
+    # 3つのカテゴリに自動分類
+    df_held_tab = df_show[df_show["保有フラグ"] == True].reset_index(drop=True)
+    df_order_tab = df_show[
+        (df_show["保有フラグ"] == False)
+        & (df_show["区分"].str.contains("依頼中|指値"))
+    ].reset_index(drop=True)
+    df_watch_tab = df_show[
+        (df_show["保有フラグ"] == False)
+        & (~df_show["区分"].str.contains("依頼中|指値"))
+    ].reset_index(drop=True)
+
+    tab1, tab2, tab3, tab4 = st.tabs([
+        f"💼 保有 ({len(df_held_tab)})",
+        f"⏳ 指値待 ({len(df_order_tab)})",
+        f"👀 監視 ({len(df_watch_tab)})",
+        "📋 一覧表",
+    ])
+
+    with tab1:
+      render_stock_cards(df_held_tab, "held")
+
     with tab2:
+      render_stock_cards(df_order_tab, "order")
+
+    with tab3:
+      render_stock_cards(df_watch_tab, "watch")
+
+    with tab4:
       display_cols = [
           "コード",
           "銘柄名",
