@@ -630,6 +630,38 @@ if "df_res" in st.session_state:
     )
 
     dfs = row_data["_dfs"]
+    # 【追加】好きな株数（100〜1,000株）の買い増しシミュレーター（キーボードなし）
+    with st.expander("💡 買い増し（ナンピン）株数シミュレーター", expanded=True):
+      add_shares = st.slider(
+          "追加購入する株数（100株単位）",
+          min_value=100,
+          max_value=1000,
+          value=100,
+          step=100,
+          key=f"sim_slider_{row_data['コード']}",
+      )
+      cur_p = float(row_data["現在株価(円)"])
+      cur_shares = int(row_data["保有株数"])
+      cur_cost = float(row_data["投資元本(円)"])
+      cur_div_rate = float(row_data["配当利回り(%)"]) / 100.0
+      est_div_per_share = cur_p * cur_div_rate
+
+      add_cost = cur_p * add_shares
+      tot_new_shares = cur_shares + add_shares
+      new_avg_price = (cur_cost + add_cost) / tot_new_shares
+      new_yoc = (est_div_per_share / new_avg_price) * 100.0 if new_avg_price > 0 else 0.0
+      new_annual_div = est_div_per_share * tot_new_shares
+
+      st.markdown(
+          f"<div style='background:#fff8e6; border-left:3px solid #ffc107; padding:6px 10px; font-size:12.5px; line-height:1.45;'>"
+          f"追加資金: <b>{add_cost:,.0f}円</b>（合計保有: <b>{tot_new_shares:,}株</b>）<br>"
+          f"新平均取得単価: <b>{new_avg_price:,.1f}円</b>（現在値比 {((cur_p - new_avg_price)/new_avg_price)*100:+.1f}%）<br>"
+          f"新取得利回り(YOC): <b>{new_yoc:.2f}%</b>（年間予想配当 約<b>{new_annual_div:,.0f}円</b>）"
+          f"</div>",
+          unsafe_allow_html=True,
+      )
+
+    dfs = row_data["_dfs"]
     titles = ["5年", "3年", "1年", "6ヶ月", "3ヶ月", "1ヶ月"]
     for idx, (sub_df, t_str) in enumerate(zip(dfs, titles)):
       fig, ax = plt.subplots(figsize=(6, 2.8))
