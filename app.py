@@ -69,13 +69,15 @@ INITIAL_WATCHLIST = [
 def normalize_watchlist(raw_list):
   normalized = []
   for item in raw_list:
-    if len(item) >= 5:
-      normalized.append(
-          [item, item, item, int(item), float(item)]
-      )
-    elif len(item) >= 3:
-      normalized.append([item, item, item, 0, 0.0])
+    if isinstance(item, (list, tuple)):
+      if len(item) >= 5:
+        c, n, t, s, p = item
+        normalized.append([str(c), str(n), str(t), int(s), float(p)])
+      elif len(item) >= 3:
+        c, n, t = item
+        normalized.append([str(c), str(n), str(t), 0, 0.0])
   return normalized
+
 
 
 def get_github_api_url(repo):
