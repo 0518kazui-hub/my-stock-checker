@@ -559,15 +559,11 @@ if "df_res" in st.session_state:
     tot_yoc = (tot_div / tot_cost) * 100.0 if tot_cost > 0 else 0.0
     pnl_sign = "+" if tot_pnl >= 0 else ""
 
-    st.markdown(
-        f"""
-        <div class="summary-box">
-          <div style="font-size: 14px; font-weight: bold; color: #084298; margin-bottom: 4px;">
-            💼 保有ポートフォリオ全体サマリー（{len(held_df)}銘柄）
-          </div>
-          <div style="font-size: 13px; line-height: 1.6;">
-            評価額合計: <b>{tot_eval:,.0f}円</b>（元本 {tot_cost:,.0f}円）<br>
-        unsafe_allow_html=True,
+    st.info(
+        f"💼 **保有ポートフォリオ全体サマリー（{len(held_df)}銘柄）**\n\n"
+        f"評価額合計: **{tot_eval:,.0f}円**（元本 {tot_cost:,.0f}円）\n\n"
+        f"含み損益: **{pnl_sign}{tot_pnl:,.0f}円（{pnl_sign}{tot_pnl_pct:.1f}%）**\n\n"
+        f"年間予想配当: **約{tot_div:,.0f}円**（取得利回りYOC: **{tot_yoc:.2f}%**）"
     )
 
     with st.expander("📊 セクター（業種）偏りチェックを見る"):
