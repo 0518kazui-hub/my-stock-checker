@@ -705,32 +705,38 @@ if "df_res" in st.session_state:
         return
       for idx, row in target_df.iterrows():
         with st.container(border=True):
+          # 行間を半分に詰め、1行に綺麗に収まるレイアウト
           st.markdown(
-              f"**[{row['コード']}] {row['銘柄名']}**\n\n"
-              f"_{row['区分']} ｜ {row['権利落ち予定']}_\n\n"
-              f"**{row['総合アクション']}**\n\n"
-              f"買い場: **{row['買い場スコア']}点** ／ 売り場: **{row['売り場スコア']}点**\n\n"
-              f"現在株価: **{row['現在株価(円)']}円**（現在利回り: **{row['配当利回り(%)']}%**）\n\n"
-              f"3年利回り位置: {row['3年利回り位置(%)']}% ／ RSI: {row['14日RSI']} ／ 200日線乖離: {row['200日線乖離(%)']}%"
+              f"**[{row['コード']}] {row['銘柄名']}**  \n"
+              f"<span style='font-size:12px; color:#555;'>{row['区分']} ｜ {row['権利落ち予定']}</span>  \n"
+              f"<span style='font-size:13px; font-weight:bold; color:#b02a37;'>{row['総合アクション']}</span>  \n"
+              f"<span style='font-size:12.5px;'>買い場: <b>{row['買い場スコア']}点</b> ／ 売り場: <b>{row['売り場スコア']}点</b></span>  \n"
+              f"<span style='font-size:12.5px;'>現在値: <b>{row['現在株価(円)']}円</b>（利回り <b>{row['配当利回り(%)']}%</b>）</span>  \n"
+              f"<span style='font-size:12px; color:#333;'>3年位置: {row['3年利回り位置(%)']}% ／ RSI: {row['14日RSI']} ／ 200日線: {row['200日線乖離(%)']}%</span>",
+              unsafe_allow_html=True,
           )
 
           if row["保有フラグ"]:
             p_sign = "+" if row["含み損益(円)"] >= 0 else ""
+            p_col = "#198754" if row["含み損益(円)"] >= 0 else "#dc3545"
             div_eq_txt = (
-                f"（配当 **{row['配当換算(年分)']}年分**相当）"
+                f"（配当<b>{row['配当換算(年分)']}年分</b>）"
                 if row["配当換算(年分)"] > 0
                 else ""
             )
-            st.success(
-                f"保有: **{int(row['保有株数'])}株**（取得 {row['取得単価']}円 ／ **YOC {row['取得利回りYOC(%)']}%**）\n\n"
-                f"損益: **{p_sign}{row['含み損益(円)']:,.0f}円（{p_sign}{row['損益率(%)']}%）**{div_eq_txt}"
-            )
-            st.warning(
-                f"💡 **+100株買い増し試算:** 平均単価 **{row['新平均単価_100株']}円** ／ 新YOC **{row['新YOC_100株(%)']}%**"
+            st.markdown(
+                f"<div style='background:#eef8f2; border-left:3px solid #198754; padding:4px 8px; margin-top:4px; font-size:12px; line-height:1.35;'>"
+                f"保有: <b>{int(row['保有株数'])}株</b>（取得 {row['取得単価']}円 ／ <b>YOC {row['取得利回りYOC(%)']}%</b>）<br>"
+                f"損益: <b style='color:{p_col};'>{p_sign}{row['含み損益(円)']:,.0f}円（{p_sign}{row['損益率(%)']}%）</b>{div_eq_txt}"
+                f"</div>"
+                f"<div style='background:#fff8e6; border-left:3px solid #ffc107; padding:4px 8px; margin-top:3px; margin-bottom:4px; font-size:12px; line-height:1.35;'>"
+                f"💡 +100株試算: 平均 <b>{row['新平均単価_100株']}円</b> ／ 新YOC <b>{row['新YOC_100株(%)']}%</b>"
+                f"</div>",
+                unsafe_allow_html=True,
             )
 
           if st.button(
-              f"📉 {row['銘柄名']} の6期間チャートを見る",
+              f"📉 {row['銘柄名']} の6期間チャート",
               key=f"btn_{tab_prefix}_{row['コード']}_{idx}",
               use_container_width=True,
           ):
