@@ -628,15 +628,15 @@ if "df_res" in st.session_state:
       st.session_state.selected_chart_code = None
       st.rerun()
 
-    st.info(
-        f"**[{row_data['コード']}] {row_data['銘柄名']}**\n\n"
-        f"{row_data['区分']} ｜ {row_data['権利落ち予定']}\n\n"
-        f"**{row_data['総合アクション']}**\n\n"
-        f"買い場: **{row_data['買い場スコア']}点** ／ 売り場:"
-        f" **{row_data['売り場スコア']}点**\n\n"
-        f"現在株価: **{row_data['現在株価(円)']}円**（現在利回り:"
-        f" **{row_data['配当利回り(%)']}%**）"
-    )
+    with st.container(border=True):
+      st.markdown(
+          f"**[{row_data['コード']}] {row_data['銘柄名']}**  \n"
+          f"<span style='font-size:12px; color:#555;'>{row_data['区分']} ｜ {row_data['権利落ち予定']}</span>  \n"
+          f"<span style='font-size:13px; font-weight:bold; color:#b02a37;'>{row_data['総合アクション']}</span>  \n"
+          f"<span style='font-size:12.5px;'>買い場: <b>{row_data['買い場スコア']}点</b> ／ 売り場: <b>{row_data['売り場スコア']}点</b></span>  \n"
+          f"<span style='font-size:12.5px;'>現在値: <b>{row_data['現在株価(円)']}円</b>（利回り <b>{row_data['配当利回り(%)']}%</b>）</span>",
+          unsafe_allow_html=True,
+      )
 
     dfs = row_data["_dfs"]
     # 【追加】好きな株数（100〜1,000株）の買い増しシミュレーター（キーボードなし）
