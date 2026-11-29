@@ -410,6 +410,108 @@ components.html(
 if "selected_chart_code" not in st.session_state:
   st.session_state.selected_chart_code = None
 
+with st.sidebar:
+  st.header("⚙️ ポートフォリオ＆監視管理")
+  filter_tag = st.selectbox(
+      "表示するカテゴリ",
+      [
+          "すべて表示",
+          "保有株のみ（株数>0）",
+          "保有・依頼中のみ",
+          "レアアースのみ",
+          "防衛のみ",
+          "監視のみ",
+      ],
+  )
+  sort_mode = st.radio(
+      "並べ替え基準",
+      [
+          "買い場スコア順（押し目・買い増し）",
+          "売り場スコア順（利益確定チェック）",
+          "含み損益率順（損益チェック）",
+      ],
+  )
+  st.divider()
+
+  st.subheader("➕ 銘柄追加・保有株数／単価登録")
+  new_code = st.text_input("証券コード（4桁・例: 6902）", "")
+  new_name = st.text_input("銘柄名（空欄なら自動取得）", "")
+  new_tag = st.selectbox(
+      "区分・カテゴリ",
+      [
+          "【保有】主力株",
+          "【依頼中】買付待機",
+          "【レアアース】国策",
+          "【防衛】国策",
+          "【監視】押し目待ち",
+      ],
+  )
+  col_s1, col_s2 = st.columns(2)
+  with col_s1:
+    in_shares = st.number_input("保有株数（未保有は0）", min_value=0, step=100, value=0)
+  with col_s2:
+    in_cost = st.number_input("取得単価（円）", min_value=0.0, step=1.0, value=0.0)
+
+  if st.button("登録・更新して保存", use_container_width=True):
+    if new_code.strip():
+      c_fmt = (
+          new_code.strip() + ".T"
+          if not new_code.strip().endswith(".T")
+          else new_code.strip()
+      )
+      with st.spinner("銘柄情報を確認・保存中..."):
+        try:
+          tk = yf.Ticker(c_fmt)
+          hist_check = tk.history(period="5d")
+          if hist_check.empty:
+            st.error(f"エラー: {c_fmt} は存在しないコードです。")
+          else:
+            auto_name = new_name.strip()
+            if not auto_name:
+              info_d = tk.info or {}
+              auto_name = (
+                  info_d.get("shortName") or info_d.get("longName") or c_fmt
+              )
+            updated = [
+                x for x in st.session_state.watchlist if next(iter(x)) != c_fmt
+            ]
+            updated.append([c_fmt, auto_name, new_tag, int(in_shares), float(in_cost)])
+            if save_watchlist_to_github(updated):
+              st.session_state.watchlist = updated
+              st.success(f"「{auto_name}」を保存しました！")
+            else:
+              st.error("保存に失敗しました")
+        except Exception as e:
+          st.error(f"エラー: {e}")
+
+  st.divider()
+
+  st.subheader("🗑️ 銘柄を削除（自動保存）")
+  st.caption("削除したい銘柄にチェックを入れて下のボタンを押してください")
+  del_codes = []
+  for idx_d, x in enumerate(st.session_state.watchlist):
+    if len(x) >= 2:
+      it = iter(x)
+      c_str = next(it)
+      n_str = next(it)
+      label_txt = f"{c_str.replace('.T', '')} : {n_str}"
+      if st.checkbox(label_txt, key=f"chk_del_{c_str}_{idx_d}"):
+        del_codes.append(c_str)
+
+  if st.button("選択した銘柄を削除して保存", use_container_width=True):
+    if not del_codes:
+      st.warning("削除する銘柄にチェックを入れてください。")
+    else:
+      updated = [
+          x for x in st.session_state.watchlist if next(iter(x)) not in del_codes
+      ]
+      if save_watchlist_to_github(updated):
+        st.session_state.watchlist = updated
+        st.success(f"{len(del_codes)}銘柄を削除して保存しました！")
+        st.rerun()
+      else:
+        st.error("削除の保存に失敗しました")
+
 # チャート表示中でないときだけ、上部のタイトル・スキャンボタンを表示する
 if st.session_state.selected_chart_code is None:
   st.markdown(
