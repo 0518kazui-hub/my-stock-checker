@@ -623,15 +623,21 @@ if "df_res" in st.session_state:
 
     row_data = matched.head(1).squeeze()
 
-    # チャート画面を開いた瞬間に画面の一番上（銘柄チケット）へ自動スクロール
+    # チャート画面を開いた瞬間に確実に一番上へスクロール（遅延＋全コンテナ対応）
+    st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
     components.html(
-        """
+        f"""
         <script>
-        try {
-            window.parent.scrollTo(0, 0);
-            const mainSection = window.parent.document.querySelector('section.main');
-            if (mainSection) { mainSection.scrollTo(0, 0); }
-        } catch(e) {}
+        setTimeout(function() {{
+            try {{
+                const doc = window.parent.document;
+                const anchor = doc.getElementById('top-anchor');
+                if (anchor) {{ anchor.scrollIntoView({{ behavior: 'instant', block: 'start' }}); }}
+                const containers = doc.querySelectorAll('[data-testid="stAppViewContainer"], section.main, .main');
+                containers.forEach(c => c.scrollTo(0, 0));
+                window.parent.scrollTo(0, 0);
+            }} catch(e) {{}}
+        }}, 150);
         </script>
         """,
         height=0,
