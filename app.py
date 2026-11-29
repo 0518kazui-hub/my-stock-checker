@@ -623,6 +623,20 @@ if "df_res" in st.session_state:
 
     row_data = matched.head(1).squeeze()
 
+    # チャート画面を開いた瞬間に画面の一番上（銘柄チケット）へ自動スクロール
+    components.html(
+        """
+        <script>
+        try {
+            window.parent.scrollTo(0, 0);
+            const mainSection = window.parent.document.querySelector('section.main');
+            if (mainSection) { mainSection.scrollTo(0, 0); }
+        } catch(e) {}
+        </script>
+        """,
+        height=0,
+    )
+
     with st.container(border=True):
 
       st.markdown(
