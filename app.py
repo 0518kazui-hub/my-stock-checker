@@ -624,7 +624,7 @@ if "df_res" in st.session_state:
     row_data = matched.head(1).squeeze()
 
     # チャート画面を開いた瞬間に確実に一番上へスクロール（遅延＋全コンテナ対応）
-    st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
+    st.markdown('<div id="top-anchor" style="height: 20px;"></div>', unsafe_allow_html=True)
     components.html(
         f"""
         <script>
