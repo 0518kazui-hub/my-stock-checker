@@ -407,178 +407,77 @@ components.html(
     height=0,
 )
 
-st.markdown(
-    '<div class="app-title">📈 My株チェッカー Pro（司令塔）</div>',
-    unsafe_allow_html=True,
-)
-st.caption("ポートフォリオ損益・YOC・権利落ち・6期間売買タイミング統合診断")
+if "selected_chart_code" not in st.session_state:
+  st.session_state.selected_chart_code = None
 
-with st.sidebar:
-  st.header("⚙️ ポートフォリオ＆監視管理")
-  filter_tag = st.selectbox(
-      "表示するカテゴリ",
-      [
-          "すべて表示",
-          "保有株のみ（株数>0）",
-          "保有・依頼中のみ",
-          "レアアースのみ",
-          "防衛のみ",
-          "監視のみ",
-      ],
+# チャート表示中でないときだけ、上部のタイトル・スキャンボタンを表示する
+if st.session_state.selected_chart_code is None:
+  st.markdown(
+      '<div class="app-title">📈 My株チェッカー Pro（司令塔）</div>',
+      unsafe_allow_html=True,
   )
-  sort_mode = st.radio(
-      "並べ替え基準",
-      [
-          "買い場スコア順（押し目・買い増し）",
-          "売り場スコア順（利益確定チェック）",
-          "含み損益率順（損益チェック）",
-      ],
-  )
-  st.divider()
+  st.caption("ポートフォリオ損益・YOC・権利落ち・6期間売買タイミング統合診断")
 
-  # --- ① 新規追加・保有数／取得単価の更新（自動保存） ---
-  st.subheader("➕ 銘柄追加・保有株数／単価登録")
-  new_code = st.text_input("証券コード（4桁・例: 6902）", "")
-  new_name = st.text_input("銘柄名（空欄なら自動取得）", "")
-  new_tag = st.selectbox(
-      "区分・カテゴリ",
-      [
-          "【保有】主力株",
-          "【依頼中】買付待機",
-          "【レアアース】国策",
-          "【防衛】国策",
-          "【監視】押し目待ち",
-      ],
-  )
-  col_s1, col_s2 = st.columns(2)
-  with col_s1:
-    in_shares = st.number_input("保有株数（未保有は0）", min_value=0, step=100, value=0)
-  with col_s2:
-    in_cost = st.number_input("取得単価（円）", min_value=0.0, step=1.0, value=0.0)
+  if st.button(
+      "🔍 ポートフォリオ＆6期間一括スキャン",
+      type="primary",
+      use_container_width=True,
+  ):
+    target_list = st.session_state.watchlist
+    valid_results = []
+    progress_bar = st.progress(0)
+    status_text = st.empty()
 
-  if st.button("登録・更新して保存", use_container_width=True):
-    if new_code.strip():
-      c_fmt = (
-          new_code.strip() + ".T"
-          if not new_code.strip().endswith(".T")
-          else new_code.strip()
-      )
-      with st.spinner("銘柄情報を確認・保存中..."):
-        try:
-          tk = yf.Ticker(c_fmt)
-          hist_check = tk.history(period="5d")
-          if hist_check.empty:
-            st.error(f"エラー: {c_fmt} は存在しないコードです。")
-          else:
-            auto_name = new_name.strip()
-            if not auto_name:
-              info_d = tk.info or {}
-              auto_name = (
-                  info_d.get("shortName") or info_d.get("longName") or c_fmt
-              )
-            updated = [
-                x for x in st.session_state.watchlist if next(iter(x)) != c_fmt
-            ]
-            updated.append([c_fmt, auto_name, new_tag, int(in_shares), float(in_cost)])
-            if save_watchlist_to_github(updated):
-              st.session_state.watchlist = updated
-              st.success(f"「{auto_name}」を保存しました！")
-            else:
-              st.error("保存に失敗しました")
-        except Exception as e:
-          st.error(f"エラー: {e}")
+    for idx, item in enumerate(target_list):
+      status_text.text(f"分析中 ({idx + 1}/{len(target_list)}): {next(iter(item))}")
+      res = analyze_mtf_stock(item)
+      if res is not None:
+        valid_results.append(res)
+      progress_bar.progress((idx + 1) / len(target_list))
 
-  st.divider()
+    status_text.empty()
+    progress_bar.empty()
 
-  # --- ② 削除（自動保存） ---
-  st.subheader("🗑️ 銘柄を削除（自動保存）")
-  st.caption("削除したい銘柄にチェックを入れて下のボタンを押してください")
-  del_codes = []
-  for idx_d, x in enumerate(st.session_state.watchlist):
-    if len(x) >= 2:
-      it = iter(x)
-      c_str = next(it)
-      n_str = next(it)
-      label_txt = f"{c_str.replace('.T', '')} : {n_str}"
-      if st.checkbox(label_txt, key=f"chk_del_{c_str}_{idx_d}"):
-        del_codes.append(c_str)
-
-  if st.button("選択した銘柄を削除して保存", use_container_width=True):
-    if not del_codes:
-      st.warning("削除する銘柄にチェックを入れてください。")
+    if valid_results:
+      st.session_state.df_res = pd.DataFrame(valid_results)
     else:
-      updated = [
-          x for x in st.session_state.watchlist if next(iter(x)) not in del_codes
-      ]
-      if save_watchlist_to_github(updated):
-        st.session_state.watchlist = updated
-        st.success(f"{len(del_codes)}銘柄を削除して保存しました！")
-        st.rerun()
-      else:
-        st.error("削除の保存に失敗しました")
-
-
-if st.button(
-    "🔍 ポートフォリオ＆6期間一括スキャン",
-    type="primary",
-    use_container_width=True,
-):
-  target_list = st.session_state.watchlist
-  valid_results = []
-  progress_bar = st.progress(0)
-  status_text = st.empty()
-
-  for idx, item in enumerate(target_list):
-    status_text.text(f"分析中 ({idx + 1}/{len(target_list)}): {next(iter(item))}")
-    res = analyze_mtf_stock(item)
-    if res is not None:
-      valid_results.append(res)
-    progress_bar.progress((idx + 1) / len(target_list))
-
-  status_text.empty()
-  progress_bar.empty()
-
-  if valid_results:
-    st.session_state.df_res = pd.DataFrame(valid_results)
-  else:
-    st.error("データの取得に失敗しました。少し時間をおいて再度お試しください。")
+      st.error("データの取得に失敗しました。少し時間をおいて再度お試しください。")
 
 if "df_res" in st.session_state:
   df_all_res = st.session_state.df_res.copy()
 
-  # ====================================================
-  # 【司令塔サマリー】保有株全体の評価額・損益・YOC・セクター偏り
-  # ====================================================
-  held_df = df_all_res[df_all_res["保有フラグ"] == True]
-  if not held_df.empty:
-    tot_eval = float(held_df["評価額(円)"].sum())
-    tot_cost = float(held_df["投資元本(円)"].sum())
-    tot_pnl = tot_eval - tot_cost
-    tot_pnl_pct = (tot_pnl / tot_cost) * 100.0 if tot_cost > 0 else 0.0
-    tot_div = float(held_df["年間予想配当(円)"].sum())
-    tot_yoc = (tot_div / tot_cost) * 100.0 if tot_cost > 0 else 0.0
-    pnl_sign = "+" if tot_pnl >= 0 else ""
-      
-    st.markdown(
-        f"<div style='background:#eef6ff; border:1px solid #b6d4fe; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:12.5px; line-height:1.4;'>"
-        f"💼 <b>保有ポートフォリオ全体サマリー（{len(held_df)}銘柄）</b><br>"
-        f"評価額: <b>{tot_eval:,.0f}円</b>（元本 {tot_cost:,.0f}円）<br>"
-        f"含み損益: <b style='color:{'#198754' if tot_pnl >= 0 else '#dc3545'};'>{pnl_sign}{tot_pnl:,.0f}円（{pnl_sign}{tot_pnl_pct:.1f}%）</b><br>"
-        f"年間配当: <b>約{tot_div:,.0f}円</b>（取得YOC: <b>{tot_yoc:.2f}%</b>）"
-        f"</div>",
-        unsafe_allow_html=True,
-    )
+  # チャート表示中でないときだけ、全体サマリーとセクター偏りを表示する
+  if st.session_state.selected_chart_code is None:
+    held_df = df_all_res[df_all_res["保有フラグ"] == True]
+    if not held_df.empty:
+      tot_eval = float(held_df["評価額(円)"].sum())
+      tot_cost = float(held_df["投資元本(円)"].sum())
+      tot_pnl = tot_eval - tot_cost
+      tot_pnl_pct = (tot_pnl / tot_cost) * 100.0 if tot_cost > 0 else 0.0
+      tot_div = float(held_df["年間予想配当(円)"].sum())
+      tot_yoc = (tot_div / tot_cost) * 100.0 if tot_cost > 0 else 0.0
+      pnl_sign = "+" if tot_pnl >= 0 else ""
 
-    with st.expander("📊 セクター（業種）偏りチェックを見る"):
-      sec_grp = (
-          held_df.groupby("業種")["評価額(円)"]
-          .sum()
-          .sort_values(ascending=False)
+      st.markdown(
+          f"<div style='background:#eef6ff; border:1px solid #b6d4fe; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:12.5px; line-height:1.4;'>"
+          f"💼 <b>保有ポートフォリオ全体サマリー（{len(held_df)}銘柄）</b><br>"
+          f"評価額: <b>{tot_eval:,.0f}円</b>（元本 {tot_cost:,.0f}円）<br>"
+          f"含み損益: <b style='color:{'#198754' if tot_pnl >= 0 else '#dc3545'};'>{pnl_sign}{tot_pnl:,.0f}円（{pnl_sign}{tot_pnl_pct:.1f}%）</b><br>"
+          f"年間配当: <b>約{tot_div:,.0f}円</b>（取得YOC: <b>{tot_yoc:.2f}%</b>）"
+          f"</div>",
+          unsafe_allow_html=True,
       )
-      for sec_n, sec_v in sec_grp.items():
-        ratio = (sec_v / tot_eval) * 100.0 if tot_eval > 0 else 0.0
-        warn_txt = " ⚠️集中注意" if ratio >= 30.0 else ""
-        st.write(f"・**{sec_n}**: {ratio:.1f}%（{sec_v:,.0f}円）{warn_txt}")
+
+      with st.expander("📊 セクター（業種）偏りチェックを見る"):
+        sec_grp = (
+            held_df.groupby("業種")["評価額(円)"]
+            .sum()
+            .sort_values(ascending=False)
+        )
+        for sec_n, sec_v in sec_grp.items():
+          ratio = (sec_v / tot_eval) * 100.0 if tot_eval > 0 else 0.0
+          warn_txt = " ⚠️集中注意" if ratio >= 30.0 else ""
+          st.write(f"・**{sec_n}**: {ratio:.1f}%（{sec_v:,.0f}円）{warn_txt}")
 
   df_show = df_all_res.copy()
   if filter_tag == "保有株のみ（株数>0）":
@@ -613,8 +512,6 @@ if "df_res" in st.session_state:
         by="買い場スコア", ascending=False
     ).reset_index(drop=True)
 
-  if "selected_chart_code" not in st.session_state:
-    st.session_state.selected_chart_code = None
   if st.session_state.selected_chart_code is not None:
     target_code = st.session_state.selected_chart_code
     matched = df_show[df_show["コード"] == target_code]
@@ -624,11 +521,8 @@ if "df_res" in st.session_state:
 
     row_data = matched.head(1).squeeze()
 
-    if st.button("⬅️ 売買タイミング一覧に戻る", use_container_width=True):
-      st.session_state.selected_chart_code = None
-      st.rerun()
-
     with st.container(border=True):
+
       st.markdown(
           f"**[{row_data['コード']}] {row_data['銘柄名']}**  \n"
           f"<span style='font-size:12px; color:#555;'>{row_data['区分']} ｜ {row_data['権利落ち予定']}</span>  \n"
