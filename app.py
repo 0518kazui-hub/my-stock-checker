@@ -623,17 +623,22 @@ if "df_res" in st.session_state:
 
     row_data = matched.head(1).squeeze()
 
-    # チャート画面を開いた瞬間に確実にページの最上部（チケット上枠線＋余白）へ戻す
+    # チケットの上枠線＋上の余白（＋α）を画面最上部に表示するための透明アンカー
+    st.markdown(
+        '<div id="top-anchor" style="height: 55px; margin-top: -35px;"></div>',
+        unsafe_allow_html=True,
+    )
     components.html(
         f"""
         <script>
-        // target: {target_code} - {time.time()}
+        // run: {target_code}_{time.time()}
         setTimeout(function() {{
             try {{
                 const doc = window.parent.document;
-                const containers = doc.querySelectorAll('[data-testid="stAppViewContainer"], section.main, .main, html, body');
-                containers.forEach(c => c.scrollTo(0, 0));
-                window.parent.scrollTo(0, 0);
+                const anchor = doc.getElementById('top-anchor');
+                if (anchor) {{
+                    anchor.scrollIntoView({{ behavior: 'instant', block: 'start' }});
+                }}
             }} catch(e) {{}}
         }}, 150);
         </script>
@@ -642,8 +647,7 @@ if "df_res" in st.session_state:
     )
 
     with st.container(border=True):
-
-
+        
       st.markdown(
           f"**[{row_data['コード']}] {row_data['銘柄名']}**  \n"
           f"<span style='font-size:12px; color:#555;'>{row_data['区分']} ｜ {row_data['権利落ち予定']}</span>  \n"
