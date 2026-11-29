@@ -492,22 +492,31 @@ with st.sidebar:
 
   # --- ② 削除（自動保存） ---
   st.subheader("🗑️ 銘柄を削除（自動保存）")
-  del_options = [
-      f"{next(iter(x))} : {x}" for x in st.session_state.watchlist if len(x) >= 2
-  ]
-  del_target = st.selectbox("削除する銘柄を選択", del_options)
-  if st.button("削除して保存", use_container_width=True):
-    if del_target:
-      del_code = del_target.split(" : ").pop(0)
+  st.caption("削除したい銘柄にチェックを入れて下のボタンを押してください")
+  del_codes = []
+  for idx_d, x in enumerate(st.session_state.watchlist):
+    if len(x) >= 2:
+      it = iter(x)
+      c_str = next(it)
+      n_str = next(it)
+      label_txt = f"{c_str.replace('.T', '')} : {n_str}"
+      if st.checkbox(label_txt, key=f"chk_del_{c_str}_{idx_d}"):
+        del_codes.append(c_str)
+
+  if st.button("選択した銘柄を削除して保存", use_container_width=True):
+    if not del_codes:
+      st.warning("削除する銘柄にチェックを入れてください。")
+    else:
       updated = [
-          x for x in st.session_state.watchlist if next(iter(x)) != del_code
+          x for x in st.session_state.watchlist if next(iter(x)) not in del_codes
       ]
       if save_watchlist_to_github(updated):
         st.session_state.watchlist = updated
-        st.success(f"{del_target} を削除しました！")
+        st.success(f"{len(del_codes)}銘柄を削除して保存しました！")
         st.rerun()
       else:
-        st.error("削除に失敗しました")
+        st.error("削除の保存に失敗しました")
+
 
 if st.button(
     "🔍 ポートフォリオ＆6期間一括スキャン",
