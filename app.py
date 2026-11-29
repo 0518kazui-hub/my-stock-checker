@@ -623,24 +623,26 @@ if "df_res" in st.session_state:
 
     row_data = matched.head(1).squeeze()
 
-    # チャート画面を開いた瞬間にページの最上部（チケット上枠線＋余白）へ戻す
+    # チャート画面を開いた瞬間に確実にページの最上部（チケット上枠線＋余白）へ戻す
     components.html(
-        """
+        f"""
         <script>
-        setTimeout(function() {
-            try {
+        // target: {target_code} - {time.time()}
+        setTimeout(function() {{
+            try {{
                 const doc = window.parent.document;
                 const containers = doc.querySelectorAll('[data-testid="stAppViewContainer"], section.main, .main, html, body');
                 containers.forEach(c => c.scrollTo(0, 0));
                 window.parent.scrollTo(0, 0);
-            } catch(e) {}
-        }, 150);
+            }} catch(e) {{}}
+        }}, 150);
         </script>
         """,
         height=0,
     )
 
     with st.container(border=True):
+
 
       st.markdown(
           f"**[{row_data['コード']}] {row_data['銘柄名']}**  \n"
