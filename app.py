@@ -692,7 +692,16 @@ if "df_res" in st.session_state:
     dfs = row_data["_dfs"]
     titles = ["5年", "3年", "1年", "6ヶ月", "3ヶ月", "1ヶ月"]
     for idx, (sub_df, t_str) in enumerate(zip(dfs, titles)):
-      fig, ax = plt.subplots(figsize=(6, 2.8))
+      # 上段（株価: 高さ比率2.5）と下段（RSI: 高さ比率1.1）を横軸共有で連結
+      fig, (ax, ax_rsi) = plt.subplots(
+          2,
+          1,
+          figsize=(6, 3.6),
+          sharex=True,
+          gridspec_kw={"height_ratios": [2.5, 1.1], "hspace": 0.08},
+      )
+
+      # --- 上段：株価と移動平均線 ---
       ax.plot(
           sub_df.index,
           sub_df["Close"],
@@ -730,12 +739,31 @@ if "df_res" in st.session_state:
       ax.set_title(t_str, fontsize=12, fontweight="bold")
       ax.grid(True, linestyle=":", alpha=0.6)
       ax.legend(loc="upper left", fontsize=8)
-      ax.xaxis.set_major_formatter(mdates.DateFormatter("%y/%m"))
-      ax.tick_params(axis="x", rotation=20, labelsize=9)
       ax.tick_params(axis="y", labelsize=9)
+
+      # --- 下段：14日RSI推移（70売り目安・30買い目安ライン付き） ---
+      ax_rsi.plot(
+          sub_df.index,
+          sub_df["RSI14"],
+          color="#9467bd",
+          linewidth=1.4,
+          label="RSI(14)",
+      )
+      ax_rsi.axhline(70, color="#d62728", linestyle="--", linewidth=0.9, alpha=0.8)
+      ax_rsi.axhline(30, color="#2ca02c", linestyle="--", linewidth=0.9, alpha=0.8)
+      ax_rsi.fill_between(sub_df.index, 30, 70, color="#9467bd", alpha=0.07)
+      ax_rsi.set_ylim(0, 100)
+      ax_rsi.set_yticks([30, 70])
+      ax_rsi.set_ylabel("RSI", fontsize=8.5, color="#555")
+      ax_rsi.grid(True, linestyle=":", alpha=0.6)
+      ax_rsi.xaxis.set_major_formatter(mdates.DateFormatter("%y/%m"))
+      ax_rsi.tick_params(axis="x", rotation=20, labelsize=9)
+      ax_rsi.tick_params(axis="y", labelsize=8)
+
       plt.tight_layout()
       st.pyplot(fig, use_container_width=True)
       plt.close(fig)
+
 
     if st.button(
         "⬅️ 売買タイミング一覧に戻る（下部）",
