@@ -458,6 +458,7 @@ def analyze_mtf_stock(item):
         "買い場スコア": buy_score,
         "売り場スコア": sell_score,
         "現在株価(円)": round(latest_close, 1),
+        "株価時刻": price_time_str,
         "配当利回り(%)": round(latest_yield, 2),
         "3年利回り位置(%)": round(yield_pos_3y, 1),
         "14日RSI": round(latest_rsi, 1),
@@ -926,7 +927,7 @@ if "df_res" in st.session_state:
               f"<span style='font-size:12px; color:#555;'>{row['区分']} ｜ {row['権利落ち予定']}</span>  \n"
               f"<span style='font-size:13px; font-weight:bold; color:#b02a37;'>{row['総合アクション']}</span>  \n"
               f"<span style='font-size:12.5px;'>買い場: <b>{row['買い場スコア']}点</b> ／ 売り場: <b>{row['売り場スコア']}点</b></span>  \n"
-              f"<span style='font-size:12.5px;'>現在値: <b>{row['現在株価(円)']}円</b>（利回り <b>{row['配当利回り(%)']}%</b>）</span>  \n"
+        　    f"<span style='font-size:12.5px;'>現在値: <b>{row['現在株価(円)']}円</b> <span style='font-size:11px; color:#666;'>({row['株価時刻']})</span>（利回り <b>{row['配当利回り(%)']}%</b>）</span>  \n"
               f"<span style='font-size:12px; color:#333;'>3年位置: {row['3年利回り位置(%)']}% ／ RSI: {row['14日RSI']}{row['RSIトレンド']} ／ 200日線: {row['200日線乖離(%)']}%</span>  \n"
               f"<span style='font-size:12.5px; color:#0d6efd;'>🎯 <b>予測買い指値: {row['予測買い指値(円)']}円</b>（利回り {row['指値時利回り(%)']}%） ／ 売り目安: {row['予測売り指値(円)']}円</span>",
               unsafe_allow_html=True,
