@@ -214,6 +214,7 @@ def analyze_mtf_stock(item):
 
     df = pd.DataFrame(index=hist.index)
     df["Close"] = hist["Close"]
+    df["Volume"] = hist["Volume"]
     df["MA25"] = df["Close"].rolling(25).mean()
     df["MA75"] = df["Close"].rolling(75).mean()
     df["MA200"] = df["Close"].rolling(200).mean()
@@ -746,14 +747,38 @@ if "df_res" in st.session_state:
     dfs = row_data["_dfs"]
     titles = ["5年", "3年", "1年", "6ヶ月", "3ヶ月", "1ヶ月"]
     for idx, (sub_df, t_str) in enumerate(zip(dfs, titles)):
-      # 上段（株価: 高さ比率2.5）と下段（RSI: 高さ比率1.1）を横軸共有で連結
-      fig, (ax, ax_rsi) = plt.subplots(
-          2,
-          1,
-          figsize=(6, 3.6),
-          sharex=True,
-          gridspec_kw={"height_ratios": [2.5, 1.1], "hspace": 0.08},
+      # --- 下段：14日RSI推移 ＋ 出来高（薄い棒グラフ背景） ---
+      ax_vol = ax_rsi.twinx()
+      ax_vol.bar(
+          sub_df.index,
+          sub_df["Volume"],
+          color="#888888",
+          alpha=0.22,
+          width=1.0 if idx >= 3 else 2.5,
       )
+      ax_vol.set_ylim(0, sub_df["Volume"].max() * 1.35 if sub_df["Volume"].max() > 0 else 1)
+      ax_vol.set_yticks([])
+
+      ax_rsi.set_zorder(ax_vol.get_zorder() + 1)
+      ax_rsi.patch.set_visible(False)
+
+      ax_rsi.plot(
+          sub_df.index,
+          sub_df["RSI14"],
+          color="#9467bd",
+          linewidth=1.5,
+          label="RSI(14)",
+      )
+      ax_rsi.axhline(70, color="#d62728", linestyle="--", linewidth=0.9, alpha=0.8)
+      ax_rsi.axhline(30, color="#2ca02c", linestyle="--", linewidth=0.9, alpha=0.8)
+      ax_rsi.fill_between(sub_df.index, 30, 70, color="#9467bd", alpha=0.06)
+      ax_rsi.set_ylim(0, 100)
+      ax_rsi.set_yticks([30, 70])
+      ax_rsi.set_ylabel("RSI/出来高", fontsize=8, color="#555")
+      ax_rsi.grid(True, linestyle=":", alpha=0.6)
+      ax_rsi.xaxis.set_major_formatter(mdates.DateFormatter("%y/%m"))
+      ax_rsi.tick_params(axis="x", rotation=20, labelsize=9)
+      ax_rsi.tick_params(axis="y", labelsize=8)
 
       # --- 上段：株価と移動平均線 ---
       ax.plot(
