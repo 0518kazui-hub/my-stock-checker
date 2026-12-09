@@ -282,6 +282,56 @@ def analyze_mtf_stock(item):
     b_rebound = 5.0 if (0.5 <= rebound_from_1m_low <= 5.0) else 2.0
     buy_score = round(min(b_long + b_mid + b_rsi + b_ma25 + b_rebound, 100.0), 1)
 
+    # --- 【追加】14日RSIの向き（上昇中/下降中）と予測指値の自動計算 ---
+    prev_rsi = (
+        float(df["RSI14"].iloc[-2])
+        if len(df) >= 2 and pd.notna(df["RSI14"].iloc[-2])
+        else latest_rsi
+    )
+    rsi_diff = latest_rsi - prev_rsi
+    if rsi_diff >= 0.8:
+      rsi_trend_txt = f"↗️ 上昇中({rsi_diff:+.1f})"
+    elif rsi_diff <= -0.8:
+      rsi_trend_txt = f"↘️ 下降中({rsi_diff:+.1f})"
+    else:
+      rsi_trend_txt = f"➡️ 横ばい({rsi_diff:+.1f})"
+
+    # 予測買い指値：RSI下降中なら深く待ち、反転上昇中なら現在値近くに寄せる
+    min_3m = float(df_3m["Close"].min()) if not df_3m.empty else latest_close
+    if latest_rsi <= 42.0 and rsi_diff >= 0.5:
+      # 底打ち反転の初動 → 刺さりやすい浅めの押し目（現在値の約1%下）
+      pred_buy_price = max(latest_close * 0.99, min_1m)
+    elif rsi_diff < -0.5:
+      # まだRSIが下降中 → 落ちるナイフを避けて深めに待つ（現在値の約3%下と1ヶ月安値の低い方）
+      pred_buy_price = min(latest_close * 0.97, min_1m * 0.995)
+    else:
+      # 通常時 → 1ヶ月安値と25日線の間を目安に算出
+      base_support = min(latest_close * 0.975, (min_1m + latest_close) / 2.0)
+      pred_buy_price = max(base_support, min_3m)
+
+    # 呼値（株価の刻み）に合わせて1円または0.5円単位に丸める
+    if pred_buy_price >= 3000:
+      pred_buy_price = round(pred_buy_price / 5.0) * 5.0
+    elif pred_buy_price >= 1000:
+      pred_buy_price = round(pred_buy_price, 0)
+    else:
+      pred_buy_price = round(pred_buy_price * 2.0) / 2.0
+
+    # 予測売り指値（直近1年高値と200日線+18%過熱ラインの目安）
+    max_1y = float(df_1y["Close"].max()) if not df_1y.empty else latest_close * 1.15
+    pred_sell_price = max(max_1y, ma200 * 1.18, latest_close * 1.08)
+    if pred_sell_price >= 3000:
+      pred_sell_price = round(pred_sell_price / 5.0) * 5.0
+    else:
+      pred_sell_price = round(pred_sell_price, 0)
+
+    # 予測買い指値で買えた場合の予想配当利回り
+    pred_buy_yield = (
+        (annual_div_per_share / pred_buy_price) * 100.0
+        if pred_buy_price > 0
+        else 0.0
+    )
+
     s_long = ((100.0 - yield_pos_3y) * 0.20) + (price_pos_5y * 0.15)
     s_ma200 = min(max(dev_ma200, 0.0) / 25.0, 1.0) * 20.0
     s_mid = (price_pos_6m / 100.0) * 15.0
@@ -373,6 +423,10 @@ def analyze_mtf_stock(item):
         "配当利回り(%)": round(latest_yield, 2),
         "3年利回り位置(%)": round(yield_pos_3y, 1),
         "14日RSI": round(latest_rsi, 1),
+        "RSIトレンド": rsi_trend_txt,
+        "予測買い指値(円)": pred_buy_price,
+        "指値時利回り(%)": round(pred_buy_yield, 2),
+        "予測売り指値(円)": pred_sell_price,
         "200日線乖離(%)": round(dev_ma200, 1),
         "_dfs": (df_5y, df_3y, df_1y, df_6m, df_3m, df_1m),
     }
@@ -820,7 +874,8 @@ if "df_res" in st.session_state:
               f"<span style='font-size:13px; font-weight:bold; color:#b02a37;'>{row['総合アクション']}</span>  \n"
               f"<span style='font-size:12.5px;'>買い場: <b>{row['買い場スコア']}点</b> ／ 売り場: <b>{row['売り場スコア']}点</b></span>  \n"
               f"<span style='font-size:12.5px;'>現在値: <b>{row['現在株価(円)']}円</b>（利回り <b>{row['配当利回り(%)']}%</b>）</span>  \n"
-              f"<span style='font-size:12px; color:#333;'>3年位置: {row['3年利回り位置(%)']}% ／ RSI: {row['14日RSI']} ／ 200日線: {row['200日線乖離(%)']}%</span>",
+              f"<span style='font-size:12px; color:#333;'>3年位置: {row['3年利回り位置(%)']}% ／ RSI: {row['14日RSI']}{row['RSIトレンド']} ／ 200日線: {row['200日線乖離(%)']}%</span>  \n"
+              f"<span style='font-size:12.5px; color:#0d6efd;'>🎯 <b>予測買い指値: {row['予測買い指値(円)']}円</b>（利回り {row['指値時利回り(%)']}%） ／ 売り目安: {row['予測売り指値(円)']}円</span>",
               unsafe_allow_html=True,
           )
 
