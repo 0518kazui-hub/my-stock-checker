@@ -211,6 +211,43 @@ def analyze_mtf_stock(item):
     if hist.empty or len(hist) < 250:
       return None
     hist.index = pd.to_datetime(hist.index).tz_localize(None).normalize()
+    hist = hist[~hist.index.duplicated(keep="last")]
+
+    # 【追加】日足データの遅延を防ぐため、直近の5分足・fast_infoから最新株価を取得して反映
+    live_price = None
+    price_time_str = ""
+    try:
+      intraday = ticker.history(period="2d", interval="5m")
+      if not intraday.empty:
+        live_price = float(intraday["Close"].dropna().iloc[-1])
+        last_ts = pd.to_datetime(intraday.index[-1])
+        if last_ts.tzinfo is not None:
+          last_ts = last_ts.tz_convert("Asia/Tokyo")
+        price_time_str = last_ts.strftime("%m/%d %H:%M")
+    except Exception:
+      pass
+
+    if live_price is None:
+      try:
+        lp = ticker.fast_info.get("lastPrice")
+        if lp and pd.notna(lp):
+          live_price = float(lp)
+          price_time_str = "最新値"
+      except Exception:
+        pass
+
+    if live_price is not None and live_price > 0:
+      if now_norm in hist.index:
+        hist.loc[now_norm, "Close"] = live_price
+      else:
+        new_row = hist.iloc[[-1]].copy()
+        new_row.index = [now_norm]
+        new_row["Close"] = live_price
+        hist = pd.concat([hist, new_row])
+      if not price_time_str:
+        price_time_str = hist.index[-1].strftime("%m/%d終値")
+    else:
+      price_time_str = hist.index[-1].strftime("%m/%d終値")
 
     df = pd.DataFrame(index=hist.index)
     df["Close"] = hist["Close"]
