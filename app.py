@@ -804,10 +804,10 @@ if "df_res" in st.session_state:
       st.session_state.selected_chart_code = None
       st.rerun()
 
-    dfs = row_data["_dfs"]
-    titles = ["5年", "3年", "1年", "6ヶ月", "3ヶ月", "1ヶ月"]
-
+    dfs = row_data["_dfs"][:3]
+    titles = ["5年", "3年", "1年"]
     for idx, (sub_df, t_str) in enumerate(zip(dfs, titles)):
+
       # 上段（株価: 高さ比率2.5）と下段（RSI・出来高: 高さ比率1.1）を2段で作成
       fig, (ax, ax_rsi) = plt.subplots(
           2,
