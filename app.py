@@ -817,6 +817,41 @@ if "df_res" in st.session_state:
           gridspec_kw={"height_ratios": [2.5, 1.1], "hspace": 0.08},
       )
 
+      # --- 上段：株価と移動平均線 ---
+      ax.plot(
+          sub_df.index,
+          sub_df["Close"],
+          color="#1f77b4",
+          linewidth=1.8,
+          label="Close",
+      )
+      if idx <= 2:
+        ax.plot(
+            sub_df.index,
+            sub_df["MA200"],
+            color="#d62728",
+            linestyle="--",
+            linewidth=1.2,
+            label="MA200",
+        )
+        ax.plot(
+            sub_df.index,
+            sub_df["MA75"],
+            color="#ff7f0e",
+            linestyle=":",
+            linewidth=1.2,
+            label="MA75",
+        )
+      else:
+        ax.plot(
+            sub_df.index,
+            sub_df["MA25"],
+            color="#2ca02c",
+            linestyle="--",
+            linewidth=1.3,
+            label="MA25",
+        )
+
       # 【改善】過去の「下降→上昇（V字の谷）」と「上昇→下降（逆V字の山）」の転換点を自動検出
       trend_label_suffix = ""
       n_len = len(sub_df)
