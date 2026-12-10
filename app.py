@@ -510,8 +510,7 @@ components.html(
     height=0,
 )
 
-if "selected_chart_code" not in st.session_state:
-  st.session_state.selected_chart_code = None
+st.session_state.selected_chart_code = st.query_params.get("chart", None)
 
 with st.sidebar:
   st.header("⚙️ ポートフォリオ＆監視管理")
@@ -720,10 +719,12 @@ if "df_res" in st.session_state:
   if st.session_state.selected_chart_code is not None:
     target_code = st.session_state.selected_chart_code
     matched = df_show[df_show["コード"] == target_code]
-    if matched.empty:
-      st.session_state.selected_chart_code = None
-      st.rerun()
-
+  if matched.empty:
+    if "chart" in st.query_params:
+      del st.query_params["chart"]
+    st.session_state.selected_chart_code = None
+    st.rerun()
+    
     row_data = matched.head(1).squeeze()
 
     # チケットの上枠線＋上の余白（＋α）を画面最上部に表示するための透明アンカー
@@ -883,13 +884,16 @@ if "df_res" in st.session_state:
       st.pyplot(fig, use_container_width=True)
       plt.close(fig)
 
-    if st.button(
-        "⬅️ 売買タイミング一覧に戻る（下部）",
-        key="back_bottom",
-        use_container_width=True,
-    ):
-      st.session_state.selected_chart_code = None
-      st.rerun()
+  if st.button(
+      "⬅️ 売買タイミング一覧に戻る（下部）",
+      key="back_bottom",
+      use_container_width=True,
+  ):
+    if "chart" in st.query_params:
+      del st.query_params["chart"]
+    st.session_state.selected_chart_code = None
+    st.rerun()
+
   else:
     # 【追加】いつでもワンタップで確認できる3大指標の売買目安ガイド（仕組み解説つき）
     with st.expander("📖 3大指標（3年位置・RSI・200日線）の見方・売買目安", expanded=False):
@@ -963,13 +967,14 @@ if "df_res" in st.session_state:
                 unsafe_allow_html=True,
             )
 
-          if st.button(
-              f"📉 {row['銘柄名']} の6期間チャート",
-              key=f"btn_{tab_prefix}_{row['コード']}_{idx}",
-              use_container_width=True,
-          ):
-            st.session_state.selected_chart_code = row["コード"]
-            st.rerun()
+        if st.button(
+            f"📉 {row['銘柄名']} の6期間チャート",
+            key=f"btn_{tab_prefix}_{row['コード']}_{idx}",
+            use_container_width=True,
+        ):
+          st.query_params["chart"] = row["コード"]
+          st.session_state.selected_chart_code = row["コード"]
+          st.rerun()
 
     # 3つのカテゴリに自動分類
     df_held_tab = df_show[df_show["保有フラグ"] == True].reset_index(drop=True)
