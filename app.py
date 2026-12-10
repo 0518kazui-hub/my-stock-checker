@@ -794,8 +794,19 @@ if "df_res" in st.session_state:
           unsafe_allow_html=True,
       )
 
+    if st.button(
+        "⬅️ 売買タイミング一覧に戻る",
+        key="back_middle",
+        use_container_width=True,
+    ):
+      if "chart" in st.query_params:
+        del st.query_params["chart"]
+      st.session_state.selected_chart_code = None
+      st.rerun()
+
     dfs = row_data["_dfs"]
     titles = ["5年", "3年", "1年", "6ヶ月", "3ヶ月", "1ヶ月"]
+
     for idx, (sub_df, t_str) in enumerate(zip(dfs, titles)):
       # 上段（株価: 高さ比率2.5）と下段（RSI・出来高: 高さ比率1.1）を2段で作成
       fig, (ax, ax_rsi) = plt.subplots(
