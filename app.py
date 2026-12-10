@@ -817,7 +817,7 @@ if "df_res" in st.session_state:
           gridspec_kw={"height_ratios": [2.5, 1.1], "hspace": 0.08},
       )
 
-      # --- 上段：株価と移動平均線 ---
+      # --- 上段：株価と移動平均線 ＋ 反転トレンドライン（下値支持線） ---
       ax.plot(
           sub_df.index,
           sub_df["Close"],
@@ -852,10 +852,41 @@ if "df_res" in st.session_state:
             label="MA25",
         )
 
-      ax.set_title(t_str, fontsize=12, fontweight="bold")
+      # 【追加】前半の安値と後半の安値を結ぶ下値支持トレンドラインを自動計算
+      trend_label_suffix = ""
+      n_len = len(sub_df)
+      if n_len >= 12:
+        closes = sub_df["Close"].values
+        mid_i = n_len // 2
+        # 前半の安値位置と後半の安値位置を特定（直近3日は除く）
+        i1 = int(np.argmin(closes[:mid_i]))
+        end_search = max(mid_i + 1, n_len - 3)
+        i2 = mid_i + int(np.argmin(closes[mid_i:end_search]))
+
+        if i2 > i1:
+          p1, p2 = float(closes[i1]), float(closes[i2])
+          slope = (p2 - p1) / (i2 - i1)
+          x_vals = np.arange(n_len)
+          trend_line = p1 + slope * (x_vals - i1)
+          today_support = round(float(trend_line[-1]), 1)
+
+          # 上昇トレンドライン（右肩上がり）または横ばい付近のときのみ描画
+          if slope >= -0.5 and today_support > 0:
+            ax.plot(
+                sub_df.index,
+                trend_line,
+                color="#e83e8c",
+                linestyle="-.",
+                linewidth=1.4,
+                label=f"下値支持線({today_support}円)",
+            )
+            trend_label_suffix = f" ｜ 反転目安線: {today_support}円"
+
+      ax.set_title(f"{t_str}{trend_label_suffix}", fontsize=11, fontweight="bold")
       ax.grid(True, linestyle=":", alpha=0.6)
-      ax.legend(loc="upper left", fontsize=8)
+      ax.legend(loc="upper left", fontsize=7.5)
       ax.tick_params(axis="y", labelsize=9)
+
 
       # --- 下段：14日RSI推移 ＋ 出来高（薄い棒グラフ背景） ---
       ax_vol = ax_rsi.twinx()
