@@ -347,6 +347,11 @@ def analyze_mtf_stock(item):
       base_support = min(latest_close * 0.975, (min_1m + latest_close) / 2.0)
       pred_buy_price = max(base_support, min_3m)
 
+    # 【追加】保有株の場合は「取得単価の -8% 以下」を上限キャップにして浅いナンピンを防ぐ
+    if (shares > 0) and (avg_cost > 0):
+      nanpin_cap = avg_cost * 0.92
+      pred_buy_price = min(pred_buy_price, nanpin_cap)
+
     # 呼値（株価の刻み）に合わせて1円または0.5円単位に丸める
     if pred_buy_price >= 3000:
       pred_buy_price = round(pred_buy_price / 5.0) * 5.0
