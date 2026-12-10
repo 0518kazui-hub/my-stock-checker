@@ -817,76 +817,74 @@ if "df_res" in st.session_state:
           gridspec_kw={"height_ratios": [2.5, 1.1], "hspace": 0.08},
       )
 
-      # --- 上段：株価と移動平均線 ＋ 反転トレンドライン（下値支持線） ---
-      ax.plot(
-          sub_df.index,
-          sub_df["Close"],
-          color="#1f77b4",
-          linewidth=1.8,
-          label="Close",
-      )
-      if idx <= 2:
-        ax.plot(
-            sub_df.index,
-            sub_df["MA200"],
-            color="#d62728",
-            linestyle="--",
-            linewidth=1.2,
-            label="MA200",
-        )
-        ax.plot(
-            sub_df.index,
-            sub_df["MA75"],
-            color="#ff7f0e",
-            linestyle=":",
-            linewidth=1.2,
-            label="MA75",
-        )
-      else:
-        ax.plot(
-            sub_df.index,
-            sub_df["MA25"],
-            color="#2ca02c",
-            linestyle="--",
-            linewidth=1.3,
-            label="MA25",
-        )
-
-      # 【追加】前半の安値と後半の安値を結ぶ下値支持トレンドラインを自動計算
+      # 【改善】過去の「下降→上昇（V字の谷）」と「上昇→下降（逆V字の山）」の転換点を自動検出
       trend_label_suffix = ""
       n_len = len(sub_df)
-      if n_len >= 12:
+      if n_len >= 20:
         closes = sub_df["Close"].values
-        mid_i = n_len // 2
-        # 前半の安値位置と後半の安値位置を特定（直近3日は除く）
-        i1 = int(np.argmin(closes[:mid_i]))
-        end_search = max(mid_i + 1, n_len - 3)
-        i2 = mid_i + int(np.argmin(closes[mid_i:end_search]))
+        # 期間の長さに応じて「山・谷」とみなす前後の幅（ウィンドウ）を自動調整
+        win = max(5, n_len // 14)
+        # 直近の未確定領域（末尾win日分）は除外して、過去の確定した転換点だけを探す
+        search_end = n_len - win
 
-        if i2 > i1:
-          p1, p2 = float(closes[i1]), float(closes[i2])
-          slope = (p2 - p1) / (i2 - i1)
-          x_vals = np.arange(n_len)
-          trend_line = p1 + slope * (x_vals - i1)
-          today_support = round(float(trend_line[-1]), 1)
+        valleys = []  # 下降→上昇に反転した「谷（サポート）」
+        peaks = []    # 上昇→下降に反転した「山（レジスタンス）」
 
-          # 上昇トレンドライン（右肩上がり）または横ばい付近のときのみ描画
-          if slope >= -0.5 and today_support > 0:
-            ax.plot(
-                sub_df.index,
-                trend_line,
+        for i in range(win, search_end):
+          window_slice = closes[i - win : i + win + 1]
+          c_val = float(closes[i])
+          if c_val == float(np.min(window_slice)):
+            # 同じ価格帯（2%以内）の重複を除外して登録
+            if not any(abs(c_val - v) / v < 0.02 for v in valleys):
+              valleys.append(c_val)
+          elif c_val == float(np.max(window_slice)):
+            if not any(abs(c_val - p) / p < 0.02 for p in peaks):
+              peaks.append(c_val)
+
+        cur_p_chart = float(closes[-1])
+
+        # 1. 現在株価より「下」にある最も近い「過去のV字反転（谷）」を第1反転目安線として描画
+        below_valleys = sorted([v for v in valleys if v < cur_p_chart * 0.995], reverse=True)
+        if below_valleys:
+          sup_1 = round(below_valleys[0], 1)
+          ax.axhline(
+              sup_1,
+              color="#e83e8c",
+              linestyle="-.",
+              linewidth=1.3,
+              label=f"過去反転底({sup_1}円)",
+          )
+          trend_label_suffix = f" ｜ 下値反転底: {sup_1}円"
+
+          # さらに下にもう1つ重要な谷があれば薄く表示
+          if len(below_valleys) >= 2:
+            sup_2 = round(below_valleys[1], 1)
+            ax.axhline(
+                sup_2,
                 color="#e83e8c",
-                linestyle="-.",
-                linewidth=1.4,
-                label=f"下値支持線({today_support}円)",
+                linestyle=":",
+                linewidth=1.0,
+                alpha=0.7,
+                label=f"第2反転底({sup_2}円)",
             )
-            trend_label_suffix = f" ｜ 反転目安線: {today_support}円"
+
+        # 2. 現在株価より「上」にある最も近い「過去の逆V字反転（山）」を上値抵抗線として描画
+        above_peaks = sorted([p for p in peaks if p > cur_p_chart * 1.005])
+        if above_peaks:
+          res_1 = round(above_peaks[0], 1)
+          ax.axhline(
+              res_1,
+              color="#17a2b8",
+              linestyle="--",
+              linewidth=1.1,
+              alpha=0.85,
+              label=f"上値抵抗山({res_1}円)",
+          )
 
       ax.set_title(f"{t_str}{trend_label_suffix}", fontsize=11, fontweight="bold")
       ax.grid(True, linestyle=":", alpha=0.6)
       ax.legend(loc="upper left", fontsize=7.5)
       ax.tick_params(axis="y", labelsize=9)
-
 
       # --- 下段：14日RSI推移 ＋ 出来高（薄い棒グラフ背景） ---
       ax_vol = ax_rsi.twinx()
