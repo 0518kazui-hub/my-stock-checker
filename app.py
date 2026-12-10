@@ -719,13 +719,14 @@ if "df_res" in st.session_state:
   if st.session_state.selected_chart_code is not None:
     target_code = st.session_state.selected_chart_code
     matched = df_show[df_show["コード"] == target_code]
-  if matched.empty:
-    if "chart" in st.query_params:
-      del st.query_params["chart"]
-    st.session_state.selected_chart_code = None
-    st.rerun()
-    
+    if matched.empty:
+      if "chart" in st.query_params:
+        del st.query_params["chart"]
+      st.session_state.selected_chart_code = None
+      st.rerun()
+
     row_data = matched.head(1).squeeze()
+
 
     # チケットの上枠線＋上の余白（＋α）を画面最上部に表示するための透明アンカー
     st.markdown(
