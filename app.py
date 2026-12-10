@@ -852,74 +852,70 @@ if "df_res" in st.session_state:
             label="MA25",
         )
 
-      # 【改善】過去の「下降→上昇（V字の谷）」と「上昇→下降（逆V字の山）」の転換点を自動検出
+      # 【進化版】途中の小さな山・谷も含めて全転換点を抽出し、現在値に最も近い上下の節目を自動表示
       trend_label_suffix = ""
       n_len = len(sub_df)
-      if n_len >= 20:
+      if n_len >= 15:
         closes = sub_df["Close"].values
-        # 期間の長さに応じて「山・谷」とみなす前後の幅（ウィンドウ）を自動調整
-        win = max(5, n_len // 14)
-        # 直近の未確定領域（末尾win日分）は除外して、過去の確定した転換点だけを探す
-        search_end = n_len - win
+        # 判定幅を細かくし、5年チャートでも1,000円・1,250円などの途中の節目を漏れなく拾う
+        win = max(4, n_len // 35)
+        search_end = n_len - max(3, win // 2)
 
-        valleys = []  # 下降→上昇に反転した「谷（サポート）」
-        peaks = []    # 上昇→下降に反転した「山（レジスタンス）」
+        pivots = []  # 過去の「谷」と「山」の両方を重要な価格の節目（レジサポ候補）として収集
 
         for i in range(win, search_end):
           window_slice = closes[i - win : i + win + 1]
           c_val = float(closes[i])
-          if c_val == float(np.min(window_slice)):
-            # 同じ価格帯（2%以内）の重複を除外して登録
-            if not any(abs(c_val - v) / v < 0.02 for v in valleys):
-              valleys.append(c_val)
-          elif c_val == float(np.max(window_slice)):
-            if not any(abs(c_val - p) / p < 0.02 for p in peaks):
-              peaks.append(c_val)
+          if c_val == float(np.min(window_slice)) or c_val == float(np.max(window_slice)):
+            # 1.5%以内の近い価格は1つの節目として統合
+            if not any(abs(c_val - p) / p < 0.015 for p in pivots):
+              pivots.append(c_val)
 
         cur_p_chart = float(closes[-1])
 
-        # 1. 現在株価より「下」にある最も近い「過去のV字反転（谷）」を第1反転目安線として描画
-        below_valleys = sorted([v for v in valleys if v < cur_p_chart * 0.995], reverse=True)
-        if below_valleys:
-          sup_1 = round(below_valleys[0], 1)
+        # 1. 現在株価より「下」にある最も近い節目（直近サポートライン）
+        below_pivots = sorted([p for p in pivots if p < cur_p_chart * 0.992], reverse=True)
+        if below_pivots:
+          sup_1 = round(below_pivots[0], 1)
           ax.axhline(
               sup_1,
               color="#e83e8c",
               linestyle="-.",
-              linewidth=1.3,
-              label=f"過去反転底({sup_1}円)",
+              linewidth=1.4,
+              label=f"直近支持線({sup_1}円)",
           )
-          trend_label_suffix = f" ｜ 下値反転底: {sup_1}円"
+          trend_label_suffix = f" ｜ 直近支持線: {sup_1}円"
 
-          # さらに下にもう1つ重要な谷があれば薄く表示
-          if len(below_valleys) >= 2:
-            sup_2 = round(below_valleys[1], 1)
+          # そのさらに下にある第2の支持線も表示
+          if len(below_pivots) >= 2:
+            sup_2 = round(below_pivots[1], 1)
             ax.axhline(
                 sup_2,
                 color="#e83e8c",
                 linestyle=":",
                 linewidth=1.0,
-                alpha=0.7,
-                label=f"第2反転底({sup_2}円)",
+                alpha=0.75,
+                label=f"第2支持線({sup_2}円)",
             )
 
-        # 2. 現在株価より「上」にある最も近い「過去の逆V字反転（山）」を上値抵抗線として描画
-        above_peaks = sorted([p for p in peaks if p > cur_p_chart * 1.005])
-        if above_peaks:
-          res_1 = round(above_peaks[0], 1)
+        # 2. 現在株価より「上」にある最も近い節目（直近抵抗線）
+        above_pivots = sorted([p for p in pivots if p > cur_p_chart * 1.008])
+        if above_pivots:
+          res_1 = round(above_pivots[0], 1)
           ax.axhline(
               res_1,
               color="#17a2b8",
               linestyle="--",
-              linewidth=1.1,
-              alpha=0.85,
-              label=f"上値抵抗山({res_1}円)",
+              linewidth=1.2,
+              alpha=0.9,
+              label=f"直近抵抗線({res_1}円)",
           )
 
       ax.set_title(f"{t_str}{trend_label_suffix}", fontsize=11, fontweight="bold")
       ax.grid(True, linestyle=":", alpha=0.6)
       ax.legend(loc="upper left", fontsize=7.5)
       ax.tick_params(axis="y", labelsize=9)
+
 
       # --- 下段：14日RSI推移 ＋ 出来高（薄い棒グラフ背景） ---
       ax_vol = ax_rsi.twinx()
