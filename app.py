@@ -23,6 +23,9 @@ st.set_page_config(
 )
 
 APP_PASSWORD = "7777"
+if st.query_params.get("auth") == APP_PASSWORD:
+  st.session_state.authenticated = True
+
 if "authenticated" not in st.session_state:
   st.session_state.authenticated = False
 
@@ -36,10 +39,12 @@ if not st.session_state.authenticated:
   if st.button("ログイン"):
     if pwd == APP_PASSWORD:
       st.session_state.authenticated = True
+      st.query_params["auth"] = APP_PASSWORD
       st.rerun()
     else:
       st.error("パスワードが違います")
   st.stop()
+
 
 # ====================================================
 # 2. 永続化ウォッチリスト（[コード, 銘柄名, 区分, 保有株数, 取得単価]）
