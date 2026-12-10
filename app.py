@@ -852,11 +852,12 @@ if "df_res" in st.session_state:
             label="MA25",
         )
 
-      # 【進化版】途中の小さな山・谷も含めて全転換点を抽出し、現在値に最も近い上下の節目を自動表示
+      # 【進化版】5年・3年・1年のみ、途中の小さな山・谷から直近の支持線・抵抗線を自動表示
       trend_label_suffix = ""
       n_len = len(sub_df)
-      if n_len >= 15:
+      if idx <= 2 and n_len >= 15:
         closes = sub_df["Close"].values
+
         # 判定幅を細かくし、5年チャートでも1,000円・1,250円などの途中の節目を漏れなく拾う
         win = max(4, n_len // 35)
         search_end = n_len - max(3, win // 2)
