@@ -1015,10 +1015,10 @@ if "df_res" in st.session_state:
               f"**[{row['コード']}] {row['銘柄名']}**  \n"
               f"<span style='font-size:12px; color:#555;'>{row['区分']} ｜ {row['権利落ち予定']}</span>  \n"
               f"<span style='font-size:13px; font-weight:bold; color:#b02a37;'>{row['総合アクション']}</span>  \n"
-              f"<span style='font-size:12.5px;'>買い場: <b>{row['買い場スコア']}点</b> ／ 売り場: <b>{row['売り場スコア']}点</b></span>  \n"
+              f"<span style='font-size:12.5px;'>買い場: <b>{row['買い場スコア']}点</b> / 売り場: <b>{row['売り場スコア']}点</b></span>  \n"
               f"<span style='font-size:12.5px;'>現在値: <b>{row['現在株価(円)']}円</b>{time_badge}（利回り <b>{row['配当利回り(%)']}%</b>）</span>  \n"
-              f"<span style='font-size:12px; color:#333;'>3年位置: {row['3年利回り位置(%)']}% ／ RSI: {row['14日RSI']}{row['RSIトレンド']} ／ 200日線: {row['200日線乖離(%)']}%</span>  \n"
-              f"<span style='font-size:12.5px; color:#0d6efd;'>🎯 <b>買い目安: {row['予測買い指値(円)']}円</b>（{row['指値時利回り(%)']}%） ／ 売り目安: {row['予測売り指値(円)']}円</span>",
+              f"<span style='font-size:12px; color:#333;'>3年位置: {row['3年利回り位置(%)']}% / RSI: {row['14日RSI']}{row['RSIトレンド']} / 200日線: {row['200日線乖離(%)']}%</span>  \n"
+              f"<span style='font-size:12.5px; color:#0d6efd;'>🎯 <b>買い目安: {row['予測買い指値(円)']}円</b>（{row['指値時利回り(%)']}%）/ 売り目安: {row['予測売り指値(円)']}円</span>",
               unsafe_allow_html=True,
           )
 
@@ -1032,11 +1032,11 @@ if "df_res" in st.session_state:
             )
             st.markdown(
                 f"<div style='background:#eef8f2; border-left:3px solid #198754; padding:4px 8px; margin-top:4px; font-size:12px; line-height:1.35;'>"
-                f"保有: <b>{int(row['保有株数'])}株</b>（取得 {row['取得単価']}円 ／ <b>YOC {row['取得利回りYOC(%)']}%</b>）<br>"
+                f"保有: <b>{int(row['保有株数'])}株</b>（取得 {row['取得単価']}円 / <b>YOC {row['取得利回りYOC(%)']}%</b>）<br>"
                 f"損益: <b style='color:{p_col};'>{p_sign}{row['含み損益(円)']:,.0f}円（{p_sign}{row['損益率(%)']}%）</b>{div_eq_txt}"
                 f"</div>"
                 f"<div style='background:#fff8e6; border-left:3px solid #ffc107; padding:4px 8px; margin-top:3px; margin-bottom:4px; font-size:12px; line-height:1.35;'>"
-                f"💡 +100株試算: 平均 <b>{row['新平均単価_100株']}円</b> ／ 新YOC <b>{row['新YOC_100株(%)']}%</b>"
+                f"💡 +100株試算: 平均 <b>{row['新平均単価_100株']}円</b> / 新YOC <b>{row['新YOC_100株(%)']}%</b>"
                 f"</div>",
                 unsafe_allow_html=True,
             )
