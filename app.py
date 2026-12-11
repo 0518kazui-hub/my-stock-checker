@@ -970,7 +970,7 @@ if "df_res" in st.session_state:
   else:
 
     # 【追加】いつでもワンタップで確認できる3大指標の売買目安ガイド（仕組み解説つき）
-    with st.expander("📖 3大指標（3年位置・RSI・200日線）の見方・売買目安", expanded=False):
+    with st.expander("📖 3大指標(3年位置/RSI/200日線)の見方 売買目安", expanded=False):
       st.markdown(
           """
           **① 3年位置（超長期・3年配当利回りレンジ）**
