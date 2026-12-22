@@ -98,13 +98,6 @@
     0.0
   ],
   [
-    "3289.T",
-    "TOKYU FUDOSAN HOLDINGS CORPORAT",
-    "【監視】押し目待ち",
-    0,
-    0.0
-  ],
-  [
     "7241.T",
     "FUTABA INDUSTRIAL CO",
     "【監視】押し目待ち",
@@ -236,5 +229,12 @@
     "【監視】モード1上位",
     0,
     0.0
+  ],
+  [
+    "3289.T",
+    "TOKYU FUDOSAN HOLDINGS CORPORAT",
+    "【保有】主力株",
+    100,
+    1201.0
   ]
 ]
